@@ -63,7 +63,7 @@ Layers: **model** (`src/model/`, the public headers: six typed models, each comp
 
 ## Build & Test
 
-`pre-push` runs these three blocks by tag: keep them executable as written, with nothing in them that is not a build dependency (so no pytest). On a shared machine, run them under its lock and job limit (group rules).
+`pre-push` runs these three blocks by tag: keep them executable as written, with nothing in them that is not a build dependency (so no pytest). It reads them only between `## Build & Test` and the next `## ` heading, so keep a level-2 heading after this section and none inside it. A missing `test` block blocks every push; a missing `build` block turns the local CI off without a word. On a shared machine, run them under its lock and job limit (group rules).
 
 ```clean
 rm -rf build build-double
@@ -92,14 +92,14 @@ run-clang-tidy -p build                           # by hand before pushing C++; 
 | Benchmark set | Published values | Build |
 |---|---|---|
 | CVRPLIB `EUC_2D` | nint arcs; the rounding belongs to the format | any |
-| Solomon, Gehring & Homberger | one-decimal truncation, `floor(10 * d)`, times scaled by 10 (Solomon C101 = 827.3) | `int` |
+| Solomon, Gehring & Homberger | one-decimal truncation, `floor(10 * d)`, times scaled by 10 (Solomon C101 = 827.3) | any |
 | Chao TOP | three-decimal coordinates against `tmax` | `double` |
 
 **VRPTW references come from CVRPLIB, not SINTEF** (Simon, on #200). The tree still holds SINTEF's double-precision values; #263 removes them, so add no more.
 
 ## Gates
 
-The hooks in `.githooks/` are the only gate: there are no GitHub Actions workflows, and nothing re-checks a push afterwards. They call no wcp, so a clone without it is gated too, but **only once `cmake -B build` (or `wcp init`) has pointed `core.hooksPath` at them**. `commit-msg` and `pre-push` are wcp's, `pre-commit` is COSO's own.
+The hooks in `.githooks/` are the only gate: there are no GitHub Actions workflows, and nothing re-checks a push afterwards. A workflow added later runs only on `workflow_dispatch` or a schedule at most weekly, never on push or pull request. They call no wcp, so a clone without it is gated too, but **only once `cmake -B build` (or `wcp init`) has pointed `core.hooksPath` at them**. `commit-msg` and `pre-push` are wcp's, `pre-commit` is COSO's own.
 
 | Hook | Runs |
 |---|---|
@@ -115,11 +115,9 @@ The hooks in `.githooks/` are the only gate: there are no GitHub Actions workflo
 
 ## Git and Review
 
-Trunk-based, linear history: commit to `main` and push when the gates pass. A feature branch is optional, short-lived, cut from an up-to-date `main` (never from another feature branch) and landed by rebase or squash. Commits: `type(scope): description`, saying **why**; types `feat`, `fix`, `refactor`, `test`, `docs`, `style`, `perf`, `chore`, `build`, `ci`.
+Trunk-based, linear history: commit to `main` and push when the gates pass. A feature branch is optional, short-lived, cut from an up-to-date `main` (never from another feature branch) and landed by rebase or squash. Commits: `type: description` or `type(scope): description`, saying **why**; types `feat`, `fix`, `refactor`, `test`, `docs`, `style`, `perf`, `chore`, `build`, `ci`.
 
-Work issues one at a time: check it (when unclear, plan in a comment on it) → implement → gate and commit → review → record, push, close. A review reads commits, never uncommitted changes: one cold reviewer per round (`wcp review auto`; without wcp, a fresh subagent running `/code-review`), at most two rounds, fixes between them. The fix after round two is confirmed by that round's reviewer against its own findings (`git show <sha>`), not reviewed again. A real finding left over, or out of scope, becomes its own issue if it has a concrete failure scenario or a missing acceptance criterion; fix or drop nits.
-
-Then, on a clean tree, record the receipt and push it with the commit, or `pre-push` refuses:
+Issues, reviews and labels follow wcp's rules. Without wcp: commit, have one fresh reviewer (`/code-review`) read the commits, at most two rounds, the fix after the second confirmed by that reviewer rather than reviewed again. Then, on a clean tree, record the receipt and push it with the commit, or `pre-push` refuses:
 
 ```sh
 sha=$(git rev-parse HEAD)
@@ -129,7 +127,7 @@ git push --atomic origin "$sha:refs/heads/main" "refs/reviews/$sha"
 
 The receipt says that this commit was reviewed, on the word of whoever wrote it. A later commit needs its own. Commit nothing while a push runs.
 
-**Issues:** label one you work on `session:<name>` (`wcp claim N` / `wcp release N`; without wcp, `gh issue edit N --add-label` / `--remove-label`), and take the label off when you stop or close it. Write issues to be picked up cold: self-contained, no local paths, stable links, code described by concept. Don't file small follow-ups; fix them inline or leave them. HTTPS remotes. A hygiene goal (`wcp hygiene`) is worked from its note: findings become issue edits or `tech-debt` issues, and nothing is fixed in the round.
+Write issues to be picked up cold: self-contained, no local paths, stable links. Don't file small follow-ups; fix them inline or leave them. HTTPS remotes.
 
 ## Code Standards
 
