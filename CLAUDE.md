@@ -79,6 +79,7 @@ ctest --test-dir build --output-on-failure -j$(nproc) && ctest --test-dir build-
 
 ```bash
 ./build/tests/route_test "test name substring"    # one C++ test binary, one case
+uv venv                                           # once per clone: .venv, which the hooks read first
 uv pip install -e '.[dev]'                        # Python bindings and dev tools, into .venv
 .venv/bin/pytest python/tests -q                  # Python suite; not in the push gate
 run-clang-tidy -p build                           # by hand before pushing C++; no hook runs it
@@ -99,7 +100,7 @@ run-clang-tidy -p build                           # by hand before pushing C++; 
 
 ## Gates
 
-The hooks in `.githooks/` are the only gate: there are no GitHub Actions workflows, and nothing re-checks a push afterwards. A workflow added later runs only on `workflow_dispatch` or a schedule at most weekly, never on push or pull request. They call no wcp, so a clone without it is gated too, but **only once `cmake -B build` (or `wcp init`) has pointed `core.hooksPath` at them**. `commit-msg` and `pre-push` are wcp's, `pre-commit` is COSO's own.
+The hooks in `.githooks/` are the only gate: nothing re-checks a push afterwards. The hooks call no wcp, so a clone without it is gated too, but **only once `cmake -B build` (or `wcp init`) has pointed `core.hooksPath` at them**. `commit-msg` and `pre-push` are wcp's, `pre-commit` is COSO's own. There are no GitHub Actions workflows; one added later runs only on `workflow_dispatch` or a schedule at most weekly, never on push or pull request.
 
 | Hook | Runs |
 |---|---|
@@ -108,7 +109,7 @@ The hooks in `.githooks/` are the only gate: there are no GitHub Actions workflo
 | `pre-push` | no merge commits on `main`, the review receipt, then the `clean`, `build` and `test` blocks in a fresh worktree at the pushed commit (skipped for docs only, but not for this file) |
 
 - `pre-commit` takes tools from `.venv/bin`, then `PATH`, and names a missing one in its output: read it. Without a `build/` directory it skips the C++ tests. A file that also had unstaged changes is formatted but not re-staged.
-- No hook runs `mypy --strict` or the full clang-tidy list. clang-tidy is at 0 findings; keep it there. Fix a new finding, or add its check to #190 and `.clang-tidy`'s off list if the tree cannot satisfy it yet.
+- No hook runs `mypy` or the full clang-tidy list. `mypy --strict` is configured but the tree does not pass it yet (`.venv/bin/mypy python`, 50 errors, mostly unannotated tests): don't add to them. clang-tidy is at 0 findings; keep it there. Fix a new finding, or add its check to #190 and `.clang-tidy`'s off list if the tree cannot satisfy it yet.
 - Any clang from 18 up works for both clang tools.
 - **Never `--no-verify`** unless explicitly asked. Fix the cause, or change the hook deliberately and commit that.
 - Leave the provenance lines (`wcp:`, `wcp-declined:`) at the top of this file and in the hooks: `wcp doctor` reads them. If `wcp` is not on PATH, say so; don't install it unasked.
@@ -138,7 +139,7 @@ Write issues to be picked up cold: self-contained, no local paths, stable links.
 - `#pragma once`; minimal includes in headers, forward-declare where possible.
 - CMake: dependencies through `FetchContent`, marked `SYSTEM` so that their headers are not linted. Sources are listed in the root `CMakeLists.txt`; only `tests/` and `python/` have their own.
 
-**Python.** `ruff` and `mypy --strict`, configured in `pyproject.toml`. Full annotations, built-in generics, `|` unions. Dependencies take `>=` floors; `ruff` is pinned exactly. Use `.venv/bin/`, never the bare `python`, `pip` or `pytest`.
+**Python.** `ruff` (run by `pre-commit`) and `mypy --strict` (by hand, see **Gates**), configured in `pyproject.toml`. Full annotations, built-in generics, `|` unions. Dependencies take `>=` floors; `ruff` is pinned exactly. Use `.venv/bin/`, never the bare `python`, `pip` or `pytest`.
 
 **Bindings** all live in `python/bindings.cpp`, re-exported by `python/coso/__init__.py`. Default to nanobind-managed ownership; `nb::rv_policy::reference` only when C++ keeps ownership and the object outlives Python's reference; no raw pointer without a lifetime annotation. Test them from Python, round-trip where possible.
 
