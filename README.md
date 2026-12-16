@@ -1,5 +1,28 @@
 # COSO — Combinatorial Structure-aware Optimization
 
+> **This project is closed.** COSO was archived on 16 December 2026 and is no longer developed.
+> The repository stays public and read-only; the closing note is on
+> [#173](../../issues/173).
+>
+> - **Do not use the engines.** They are unfinished and wrong in places: routing returns
+>   time-window violations as feasible ([#194](../../issues/194)), and scheduling aborts on any
+>   instance with two or more jobs ([#188](../../issues/188)). See **Engine status** below.
+> - **Why it closed.** Coding agents now write and patch a solver per problem, and typed models
+>   over existing solvers already ship for routing and scheduling (`vrp-model`, PyJobShop). The
+>   plugin protocol ([#176](../../issues/176)) and the benchmark infrastructure
+>   ([#177](../../issues/177)) were never built, so no backend was wired and no result was
+>   published.
+> - **What is still worth reading.** The v1 scope rulings, which tie every declaration to the
+>   benchmark instance field that demands it: [#200](../../issues/200) routing,
+>   [#201](../../issues/201) network, [#202](../../issues/202) scheduling,
+>   [#203](../../issues/203) rostering, [#204](../../issues/204) packing and
+>   [#205](../../issues/205) lot sizing.
+> - **Use instead.** [PyVRP](https://github.com/PyVRP/PyVRP) for routing,
+>   [OR-Tools CP-SAT](https://developers.google.com/optimization) for scheduling and rostering,
+>   [HiGHS](https://highs.dev) for lot sizing and packing as MIPs.
+
+The text below is the README as it stood when the project closed.
+
 COSO is two products, built together:
 
 1. **The Model API.** You declare the problem — depots, clients, vehicles, jobs, machines, bins,
